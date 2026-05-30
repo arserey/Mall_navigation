@@ -1,9 +1,11 @@
 package com.example.mall_navigation.models
 
-class RouteRequest (
-    val floor: Double,
-    val endX: Double,
-    val startX: Double,
-    val startY: Double,
-    val endY: Double
+import com.google.gson.annotations.SerializedName
+
+data class RouteRequest(
+    @SerializedName("startX") val startX: Double,
+    @SerializedName("startY") val startY: Double,
+    @SerializedName("endX") val endX: Double,
+    @SerializedName("endY") val endY: Double,
+    @SerializedName("floor") val floor: Int
 )

@@ -11,11 +11,15 @@ import io.ktor.server.plugins.cors.routing.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import kotlinx.serialization.json.Json
 
 fun main() {
     embeddedServer(Netty, port = 8080, host = "0.0.0.0") {
         install(ContentNegotiation) {
-            json()
+            json(Json {
+                isLenient = true          // разрешает нестрогий JSON
+                ignoreUnknownKeys = true  // игнорирует неизвестные поля
+            })
         }
         install(CORS) {
             anyHost()
@@ -39,9 +43,16 @@ fun main() {
                 call.respond(navigationService.searchShops(query))
             }
             post("/route") {
-                val request = call.receive<RouteRequest>()
-                val response = navigationService.findPath(request)
-                call.respond(response)
+                try {
+                    val request = call.receive<RouteRequest>()
+                    println("Received: $request")  // посмотрим, что пришло
+                    val response = navigationService.findPath(request)
+                    call.respond(response)
+                } catch (e: Exception) {
+                    println("Error: ${e.message}")
+                    e.printStackTrace()
+                    call.respond(HttpStatusCode.InternalServerError, "Server error: ${e.message}")
+                }
             }
         }
     }.start(wait = true)

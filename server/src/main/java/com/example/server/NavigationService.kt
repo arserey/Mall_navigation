@@ -15,8 +15,54 @@ class NavigationService {
         Shop("6", "Cinema", 3, 20.0, 20.0, "entertainment")
     )
 
-    private val graph = buildGraph()
+    private val graph = mapOf(
+        // Вход в ТЦ (координаты 0,0 на 1 этаже)
+        "0.0,0.0,1" to listOf(
+            "10.0,20.0,1" to 30.0,   // до Apple Store
+            "30.0,25.0,1" to 40.0    // до Zara
+        ),
 
+        // 1 этаж
+        "10.0,20.0,1" to listOf(
+            "15.0,40.0,1" to 25.0,   // до Starbucks
+            "30.0,25.0,1" to 20.5,   // до Zara
+            "0.0,0.0,1" to 30.0      // обратно ко входу
+        ),
+        "15.0,40.0,1" to listOf(
+            "10.0,20.0,1" to 25.0,
+            "30.0,25.0,1" to 22.0
+        ),
+        "30.0,25.0,1" to listOf(
+            "10.0,20.0,1" to 20.5,
+            "15.0,40.0,1" to 22.0,
+            "0.0,0.0,1" to 40.0
+        ),
+
+        "10.0,20.0,1" to listOf(
+            "25.0,15.0,2" to 15.0    // с 1 на 2 этаж (Apple Store → Nike)
+        ),
+        "30.0,25.0,1" to listOf(
+            "35.0,35.0,2" to 15.0    // с 1 на 2 этаж (Zara → Sephora)
+        ),
+
+        // 2 этаж
+        "25.0,15.0,2" to listOf(
+            "35.0,35.0,2" to 28.0,
+            "10.0,20.0,1" to 15.0    // обратно на 1 этаж
+        ),
+        "35.0,35.0,2" to listOf(
+            "25.0,15.0,2" to 28.0,
+            "30.0,25.0,1" to 15.0
+        ),
+
+        // Переход на 3 этаж (кинотеатр)
+        "25.0,15.0,2" to listOf(
+            "20.0,20.0,3" to 20.0    // со 2 на 3 этаж
+        ),
+        "20.0,20.0,3" to listOf(
+            "25.0,15.0,2" to 20.0    // обратно
+        )
+    )
     private fun buildGraph(): Map<String, List<Pair<String, Double>>> {
         return mapOf(
             "10.0,20.0,1" to listOf("15.0,40.0,1" to 25.0, "30.0,25.0,1" to 20.5),
@@ -35,6 +81,8 @@ class NavigationService {
     fun findPath(request: RouteRequest): RouteResponse {
         val startKey = "${request.startX},${request.startY},${request.floor}"
         val endKey = "${request.endX},${request.endY},${request.floor}"
+        println("StartKey: $startKey, EndKey: $endKey")
+        println("Graph keys: ${graph.keys}")
 
         // Dijkstra
         val distances = mutableMapOf<String, Double>()

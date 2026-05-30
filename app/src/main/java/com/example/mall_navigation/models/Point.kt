@@ -1,7 +1,7 @@
 package com.example.mall_navigation.models
 
 data class Point(
-    val x: Double,   // ← ожидает String
-    val y: Double,   // ← ожидает String
-    val floor: Int // ← ожидает Double
+    val x: Double,
+    val y: Double,
+    val floor: Int
 )
