@@ -1,4 +1,6 @@
 package com.example.mall_navigation.viewmodel
+
+import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -8,9 +10,11 @@ import com.example.mall_navigation.models.RouteRequest
 import com.example.mall_navigation.models.RouteResponse
 import com.example.mall_navigation.models.Shop
 import com.example.mall_navigation.network.RetrofitClient
+import com.example.mall_navigation.utils.SearchHistoryManager
 import kotlinx.coroutines.launch
 
 class NavigationViewModel : ViewModel() {
+
     private val api = RetrofitClient.api
 
     private val _shops = MutableLiveData<List<Shop>>()
@@ -24,6 +28,29 @@ class NavigationViewModel : ViewModel() {
 
     private val _error = MutableLiveData<String?>()
     val error: LiveData<String?> = _error
+
+    // История поиска
+    private lateinit var searchHistoryManager: SearchHistoryManager
+    private val _searchHistory = MutableLiveData<List<String>>()
+    val searchHistory: LiveData<List<String>> = _searchHistory
+
+    fun initHistoryManager(context: Context) {
+        if (!::searchHistoryManager.isInitialized) {
+            searchHistoryManager = SearchHistoryManager(context)
+            loadSearchHistory()
+        }
+    }
+
+    private fun loadSearchHistory() {
+        _searchHistory.value = searchHistoryManager.getHistory()
+    }
+
+    private fun saveSearchQuery(query: String) {
+        if (query.isNotBlank()) {
+            searchHistoryManager.addQuery(query)
+            loadSearchHistory()
+        }
+    }
 
     fun loadShops() {
         viewModelScope.launch {
@@ -44,6 +71,7 @@ class NavigationViewModel : ViewModel() {
             _isLoading.value = true
             try {
                 _shops.value = api.getShopsByFloor(floor)
+                _error.value = null
             } catch (e: Exception) {
                 _error.value = "Ошибка загрузки: ${e.message}"
             } finally {
@@ -60,7 +88,10 @@ class NavigationViewModel : ViewModel() {
         viewModelScope.launch {
             _isLoading.value = true
             try {
-                _shops.value = api.searchShops(query)
+                val result = api.searchShops(query)
+                _shops.value = result
+                _error.value = null
+                saveSearchQuery(query)   // сохраняем запрос в историю
             } catch (e: Exception) {
                 _error.value = "Ошибка поиска: ${e.message}"
             } finally {
@@ -75,6 +106,7 @@ class NavigationViewModel : ViewModel() {
             try {
                 val request = RouteRequest(start.x, start.y, end.x, end.y, start.floor)
                 _route.value = api.getRoute(request)
+                _error.value = null
             } catch (e: Exception) {
                 _error.value = "Ошибка маршрута: ${e.message}"
             } finally {

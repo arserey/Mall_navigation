@@ -21,3 +21,16 @@ fun initDatabase() {
         SchemaUtils.create(Shops)
     }
 }
+
+
+
+// пошёл мыца
+
+
+
+object Users : Table() {
+    val id = integer("id").autoIncrement()
+    val username = text("username").uniqueIndex()
+    val passwordHash = text("password_hash")
+    override val primaryKey = PrimaryKey(id)
+}

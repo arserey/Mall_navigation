@@ -5,8 +5,10 @@ import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.example.mall_navigation.adapters.HistoryAdapter
 import com.example.mall_navigation.adapters.ShopAdapter
 import com.example.mall_navigation.models.Point
 import com.example.mall_navigation.models.Shop
@@ -27,6 +29,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var routeDistanceText: TextView
     private lateinit var instructionsText: TextView
     private lateinit var startNavigationButton: MaterialButton
+    private lateinit var historyAdapter: HistoryAdapter
+    private lateinit var historyRecyclerView: RecyclerView
 
     private var selectedShop: Shop? = null
     private val currentPosition = Point(0.0, 0.0, 1)
@@ -35,8 +39,14 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        // 1. Инициализируем ViewModel
+        viewModel = ViewModelProvider(this).get(NavigationViewModel::class.java)
+
+        // 2. Если используешь историю поиска, передаём контекст
+        viewModel.initHistoryManager(applicationContext)
+
         initViews()
-        viewModel = NavigationViewModel()
+        setupHistoryRecyclerView() // если добавил
         setupRecyclerView()
         setupSpinner()
         setupObservers()
@@ -54,7 +64,13 @@ class MainActivity : AppCompatActivity() {
         routeDistanceText = findViewById(R.id.routeDistanceText)
         instructionsText = findViewById(R.id.instructionsText)
         startNavigationButton = findViewById(R.id.startNavigationButton)
+        historyRecyclerView = findViewById(R.id.historyRecyclerView)
     }
+
+
+
+
+
 
     private fun setupRecyclerView() {
         shopAdapter = ShopAdapter { shop ->
@@ -71,6 +87,15 @@ class MainActivity : AppCompatActivity() {
         }
         shopsRecyclerView.layoutManager = LinearLayoutManager(this)
         shopsRecyclerView.adapter = shopAdapter
+    }
+
+    private fun setupHistoryRecyclerView() {
+        historyAdapter = HistoryAdapter { query ->
+            searchInput.setText(query)
+            viewModel.searchShops(query)
+        }
+        historyRecyclerView.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        historyRecyclerView.adapter = historyAdapter
     }
 
     private fun setupSpinner() {
