@@ -15,10 +15,11 @@ import retrofit2.http.Query
 
 interface ApiService {
     @POST("register")
-    suspend fun register(@Body request: RegisterRequest): Response<Unit>
+    suspend fun register(@Body request: RegisterRequest): AuthResponse
 
     @POST("login")
-    suspend fun login(@Body request: LoginRequest): Response<AuthResponse>
+    suspend fun login(@Body request: LoginRequest): AuthResponse
+
     @GET("shops")
     suspend fun getAllShops(): List<Shop>
 

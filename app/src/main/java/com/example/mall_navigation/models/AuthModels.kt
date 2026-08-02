@@ -11,6 +11,8 @@ data class LoginRequest(
 )
 
 data class AuthResponse(
-    val token: String,
-    val username: String
+    val token: String = "",        // ← значение по умолчанию
+    val username: String = "",     // ← значение по умолчанию
+    val userId: String = "",       // ← добавлено
+    val isSuccessful: Boolean = false  // ← добавлено)
 )

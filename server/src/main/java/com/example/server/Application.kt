@@ -23,9 +23,11 @@ fun main() {
         }
         install(CORS) {
             anyHost()
-            allowHeader(HttpHeaders.ContentType)
+            allowMethod(HttpMethod.Options)
             allowMethod(HttpMethod.Post)
             allowMethod(HttpMethod.Get)
+            allowHeader(HttpHeaders.ContentType)
+            allowHeader("X-User-Id")
         }
 
         val navigationService = NavigationService()

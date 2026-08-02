@@ -1,5 +1,6 @@
 package com.example.mall_navigation
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.*
@@ -12,6 +13,7 @@ import com.example.mall_navigation.adapters.HistoryAdapter
 import com.example.mall_navigation.adapters.ShopAdapter
 import com.example.mall_navigation.models.Point
 import com.example.mall_navigation.models.Shop
+import com.example.mall_navigation.utils.SessionManager
 import com.example.mall_navigation.viewmodel.NavigationViewModel
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
@@ -45,12 +47,26 @@ class MainActivity : AppCompatActivity() {
         // 2. Если используешь историю поиска, передаём контекст
         viewModel.initHistoryManager(applicationContext)
 
+        val sessionManager = SessionManager(applicationContext)
+        if (!sessionManager.isLoggedIn()) {
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+            return
+        }
+
         initViews()
         setupHistoryRecyclerView() // если добавил
         setupRecyclerView()
         setupSpinner()
         setupObservers()
         setupListeners()
+
+        val btnLogout = findViewById<Button>(R.id.btnLogout) // если не в initViews
+        btnLogout.setOnClickListener {
+            SessionManager(applicationContext).clear()
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+        }
 
         viewModel.loadShops()
     }
@@ -66,10 +82,6 @@ class MainActivity : AppCompatActivity() {
         startNavigationButton = findViewById(R.id.startNavigationButton)
         historyRecyclerView = findViewById(R.id.historyRecyclerView)
     }
-
-
-
-
 
 
     private fun setupRecyclerView() {
@@ -97,6 +109,8 @@ class MainActivity : AppCompatActivity() {
         historyRecyclerView.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         historyRecyclerView.adapter = historyAdapter
     }
+
+
 
     private fun setupSpinner() {
         val floors = arrayOf("Все этажи", "1 этаж", "2 этаж", "3 этаж")

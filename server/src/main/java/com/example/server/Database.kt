@@ -4,6 +4,24 @@ import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SchemaUtils
 import org.jetbrains.exposed.sql.Table
 import org.jetbrains.exposed.sql.transactions.transaction
+import java.io.File
+
+
+object Users : Table() {
+    val id = integer("id").autoIncrement()
+    val login = varchar("login", 128).uniqueIndex()
+    val passwordHash = integer("password_hash") // упрощённо: hashCode()
+    val userId = varchar("user_id", 64).uniqueIndex()
+    override val primaryKey = PrimaryKey(id)
+}
+
+
+object RouteRequests : Table() {
+    val id = integer("id").autoIncrement()
+    val userId = varchar("user_id", 64).references(Users.userId)
+    val timestamp = long("timestamp")
+    override val primaryKey = PrimaryKey(id)
+}
 
 object Shops : Table() {
     val id = text("id")
@@ -16,9 +34,11 @@ object Shops : Table() {
 }
 
 fun initDatabase() {
-    Database.connect("jdbc:sqlite:mall.db", driver = "org.sqlite.JDBC")
+    val dbFile = File("mall.db")
+    Database.connect("jdbc:sqlite:${dbFile.absolutePath}", driver = "org.sqlite.JDBC")
     transaction {
-        SchemaUtils.create(Shops)
+        SchemaUtils.create(Users, RouteRequests)
+        // при желании можно добавить начальные данные
     }
 }
 
@@ -28,9 +48,3 @@ fun initDatabase() {
 
 
 
-object Users : Table() {
-    val id = integer("id").autoIncrement()
-    val username = text("username").uniqueIndex()
-    val passwordHash = text("password_hash")
-    override val primaryKey = PrimaryKey(id)
-}

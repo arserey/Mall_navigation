@@ -50,7 +50,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 val response = api.login(LoginRequest(username, password))
                 if (response.isSuccessful) {
                     val authResponse = response.body()
-                    authResponse?.let {
+                    val let = authResponse?.let {
                         saveToken(it.token, it.username)
                         _isSuccess.value = true
                     }
