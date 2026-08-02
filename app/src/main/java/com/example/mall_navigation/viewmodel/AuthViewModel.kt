@@ -9,11 +9,14 @@ import androidx.lifecycle.viewModelScope
 import com.example.mall_navigation.models.LoginRequest
 import com.example.mall_navigation.models.RegisterRequest
 import com.example.mall_navigation.network.RetrofitClient
+import com.example.mall_navigation.utils.SessionManager
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     private val api = RetrofitClient.api
+    private val sessionManager = SessionManager(application)
 
     private val _isLoading = MutableLiveData(false)
     val isLoading: LiveData<Boolean> = _isLoading
@@ -24,16 +27,20 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val _isSuccess = MutableLiveData(false)
     val isSuccess: LiveData<Boolean> = _isSuccess
 
-    fun register(username: String, password: String) {
+    // Регистрация
+    fun register(login: String, password: String) {
         viewModelScope.launch {
             _isLoading.value = true
             try {
-                val response = api.register(RegisterRequest(username, password))
-                if (response.isSuccessful) {
-                    _isSuccess.value = true
-                    _error.value = null
+                val response = api.register(RegisterRequest(login, password))
+                sessionManager.saveUserId(response.userId)  // сохраняем userId
+                _isSuccess.value = true
+                _error.value = null
+            } catch (e: HttpException) {
+                if (e.code() == 409) {
+                    _error.value = "Логин уже занят"
                 } else {
-                    _error.value = response.errorBody()?.string() ?: "Ошибка регистрации"
+                    _error.value = "Ошибка сервера: ${e.message()}"
                 }
             } catch (e: Exception) {
                 _error.value = "Ошибка сети: ${e.message}"
@@ -43,20 +50,20 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun login(username: String, password: String) {
+    // Вход
+    fun login(login: String, password: String) {
         viewModelScope.launch {
             _isLoading.value = true
             try {
-                val response = api.login(LoginRequest(username, password))
-                if (response.isSuccessful) {
-                    val authResponse = response.body()
-                    val let = authResponse?.let {
-                        saveToken(it.token, it.username)
-                        _isSuccess.value = true
-                    }
-                    _error.value = null
+                val response = api.login(LoginRequest(login, password))
+                sessionManager.saveUserId(response.userId)
+                _isSuccess.value = true
+                _error.value = null
+            } catch (e: HttpException) {
+                if (e.code() == 401) {
+                    _error.value = "Неверный логин или пароль"
                 } else {
-                    _error.value = response.errorBody()?.string() ?: "Неверные учетные данные"
+                    _error.value = "Ошибка сервера: ${e.message()}"
                 }
             } catch (e: Exception) {
                 _error.value = "Ошибка сети: ${e.message}"
@@ -64,12 +71,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 _isLoading.value = false
             }
         }
-    }
-
-    private fun saveToken(token: String, username: String) {
-        val prefs = getApplication<Application>().getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-        prefs.edit().putString("auth_token", token).apply()
-        prefs.edit().putString("username", username).apply()
     }
 
     fun clearSuccess() {

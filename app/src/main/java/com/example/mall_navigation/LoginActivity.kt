@@ -7,7 +7,6 @@ import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import com.example.mall_navigation.models.AuthResponse
 import com.example.mall_navigation.models.LoginRequest
 import com.example.mall_navigation.network.RetrofitClient
 import com.example.mall_navigation.utils.SessionManager
@@ -22,12 +21,17 @@ class LoginActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
 
-        sessionManager = SessionManager(applicationContext)
-
+        val sessionManager = SessionManager(applicationContext)
         val editLogin = findViewById<EditText>(R.id.editLogin)
         val editPassword = findViewById<EditText>(R.id.editPassword)
         val btnLogin = findViewById<Button>(R.id.btnLogin)
         val btnGoToRegister = findViewById<Button>(R.id.btnGoToRegister)
+
+        if (sessionManager.isLoggedIn()) {
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+            return
+        }
 
         btnLogin.setOnClickListener {
             val login = editLogin.text.toString().trim()
@@ -36,6 +40,7 @@ class LoginActivity : AppCompatActivity() {
                 Toast.makeText(this, "Заполните все поля", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
+
             lifecycleScope.launch {
                 try {
                     val response = RetrofitClient.api.login(LoginRequest(login, password))
