@@ -33,6 +33,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             _isLoading.value = true
             try {
                 val response = api.register(RegisterRequest(login, password))
+                println("Register success: $response")
                 sessionManager.saveUserId(response.userId)  // сохраняем userId
                 _isSuccess.value = true
                 _error.value = null
@@ -43,6 +44,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                     _error.value = "Ошибка сервера: ${e.message()}"
                 }
             } catch (e: Exception) {
+                println("Register error: ${e.message}")
+                e.printStackTrace()
                 _error.value = "Ошибка сети: ${e.message}"
             } finally {
                 _isLoading.value = false

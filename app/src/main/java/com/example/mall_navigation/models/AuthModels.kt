@@ -11,5 +11,5 @@ data class LoginRequest(
 )
 
 data class AuthResponse(
-    val userId: String = "",
+    val userId: String
 )
