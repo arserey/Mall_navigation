@@ -16,75 +16,76 @@ class NavigationService {
     )
 
     private val graph = mapOf(
-        // Вход в ТЦ (координаты 0,0 на 1 этаже)
+        // === ТОЧКИ НА 1 ЭТАЖЕ ===
         "0.0,0.0,1" to listOf(
-            "10.0,20.0,1" to 30.0,   // до Apple Store
-            "30.0,25.0,1" to 40.0    // до Zara
+            "10.0,20.0,1" to 30.0,
+            "30.0,25.0,1" to 40.0,
+            "lift_1" to 15.0
         ),
-
-        // 1 этаж
         "10.0,20.0,1" to listOf(
-            "15.0,40.0,1" to 25.0,   // до Starbucks
-            "30.0,25.0,1" to 20.5,   // до Zara
-            "0.0,0.0,1" to 30.0      // обратно ко входу
+            "15.0,40.0,1" to 25.0,
+            "30.0,25.0,1" to 20.5,
+            "0.0,0.0,1" to 30.0,
+            "lift_1" to 10.0
         ),
         "15.0,40.0,1" to listOf(
             "10.0,20.0,1" to 25.0,
-            "30.0,25.0,1" to 22.0
+            "30.0,25.0,1" to 22.0,
+            "lift_1" to 12.0
         ),
         "30.0,25.0,1" to listOf(
             "10.0,20.0,1" to 20.5,
             "15.0,40.0,1" to 22.0,
-            "0.0,0.0,1" to 40.0
+            "0.0,0.0,1" to 40.0,
+            "lift_1" to 8.0
         ),
 
-        "10.0,20.0,1" to listOf(
-            "25.0,15.0,2" to 15.0    // с 1 на 2 этаж (Apple Store → Nike)
+        // === ЛИФТ ===
+        "lift_1" to listOf(
+            "lift_2" to 5.0,
+            "10.0,20.0,1" to 10.0,
+            "30.0,25.0,1" to 8.0,
+            "0.0,0.0,1" to 15.0
         ),
-        "30.0,25.0,1" to listOf(
-            "35.0,35.0,2" to 15.0    // с 1 на 2 этаж (Zara → Sephora)
+        "lift_2" to listOf(
+            "lift_1" to 5.0,
+            "lift_3" to 5.0,
+            "25.0,15.0,2" to 6.0,
+            "35.0,35.0,2" to 7.0
+        ),
+        "lift_3" to listOf(
+            "lift_2" to 5.0,
+            "20.0,20.0,3" to 5.0
         ),
 
-        // 2 этаж
+        // === ТОЧКИ НА 2 ЭТАЖЕ ===
         "25.0,15.0,2" to listOf(
             "35.0,35.0,2" to 28.0,
-            "10.0,20.0,1" to 15.0    // обратно на 1 этаж
+            "lift_2" to 6.0
         ),
         "35.0,35.0,2" to listOf(
             "25.0,15.0,2" to 28.0,
-            "30.0,25.0,1" to 15.0
+            "lift_2" to 7.0
         ),
 
-        // Переход на 3 этаж (кинотеатр)
-        "25.0,15.0,2" to listOf(
-            "20.0,20.0,3" to 20.0    // со 2 на 3 этаж
-        ),
+        // === ТОЧКИ НА 3 ЭТАЖЕ ===
         "20.0,20.0,3" to listOf(
-            "25.0,15.0,2" to 20.0    // обратно
+            "lift_3" to 5.0,
+            "20.0,20.0,3" to 5.0   // ← есть обратная связь
         )
     )
-    private fun buildGraph(): Map<String, List<Pair<String, Double>>> {
-        return mapOf(
-            "10.0,20.0,1" to listOf("15.0,40.0,1" to 25.0, "30.0,25.0,1" to 20.5),
-            "15.0,40.0,1" to listOf("10.0,20.0,1" to 25.0, "30.0,25.0,1" to 22.0),
-            "30.0,25.0,1" to listOf("10.0,20.0,1" to 20.5, "15.0,40.0,1" to 22.0),
-            "25.0,15.0,2" to listOf("35.0,35.0,2" to 28.0),
-            "35.0,35.0,2" to listOf("25.0,15.0,2" to 28.0),
-            "20.0,20.0,3" to listOf()
-        )
-    }
 
     fun getAllShops(): List<Shop> = shops
     fun getShopsByFloor(floor: Int): List<Shop> = shops.filter { it.floor == floor }
     fun searchShops(query: String): List<Shop> = shops.filter { it.name.contains(query, ignoreCase = true) }
 
     fun findPath(request: RouteRequest): RouteResponse {
-        val startKey = "${request.startX},${request.startY},${request.floor}"
-        val endKey = "${request.endX},${request.endY},${request.floor}"
+        val startKey = "${request.startX},${request.startY},${request.startFloor}"
+        val endKey = "${request.endX},${request.endY},${request.endFloor}"
         println("StartKey: $startKey, EndKey: $endKey")
         println("Graph keys: ${graph.keys}")
 
-        // Dijkstra
+        // === АЛГОРИТМ ДЕЙКСТРЫ ===
         val distances = mutableMapOf<String, Double>()
         val previous = mutableMapOf<String, String>()
         val unvisited = mutableSetOf<String>()
@@ -110,23 +111,44 @@ class NavigationService {
             }
         }
 
+        // === ВОССТАНОВЛЕНИЕ ПУТИ ===
         val path = mutableListOf<Point>()
         var cur = endKey
         while (cur != startKey) {
             val parts = cur.split(",")
-            path.add(Point(parts[0].toDouble(), parts[1].toDouble(), parts[2].toInt()))
+            // Если это лифт — используем отдельную логику
+            if (cur.startsWith("lift_")) {
+                path.add(Point(0.0, 0.0, when {
+                    cur == "lift_1" -> 1
+                    cur == "lift_2" -> 2
+                    cur == "lift_3" -> 3
+                    else -> 1
+                }))
+            } else {
+                path.add(Point(parts[0].toDouble(), parts[1].toDouble(), parts[2].toInt()))
+            }
             cur = previous[cur] ?: break
         }
-        path.add(Point(request.startX, request.startY, request.floor))
+
+        path.add(Point(request.startX, request.startY, request.startFloor))
         path.reverse()
 
+        // === ГЕНЕРАЦИЯ ИНСТРУКЦИЙ ===
         val instructions = buildList {
             add("Начните движение от точки (${path[0].x}, ${path[0].y})")
             for (i in 1 until path.size) {
                 val prev = path[i-1]
                 val curr = path[i]
+
+                // Проверяем, был ли это переход через лифт
+                val isLiftTransition = (prev.x == 0.0 && prev.y == 0.0) || (curr.x == 0.0 && curr.y == 0.0)
+
                 if (prev.floor != curr.floor) {
-                    add("Перейдите на этаж ${curr.floor}")
+                    if (isLiftTransition) {
+                        add("Подойдите к лифту и перейдите на этаж ${curr.floor}")
+                    } else {
+                        add("Перейдите на этаж ${curr.floor}")
+                    }
                 } else {
                     val dx = curr.x - prev.x
                     val dy = curr.y - prev.y
@@ -142,6 +164,12 @@ class NavigationService {
             add("Вы прибыли в пункт назначения!")
         }
 
+        val distance = distances[endKey]
+        val finalDistance = when {
+            distance == null || distance == Double.POSITIVE_INFINITY -> 0.0
+            else -> distance
+        }
+
         return RouteResponse(
             points = path,
             distance = distances[endKey] ?: 0.0,
@@ -149,4 +177,3 @@ class NavigationService {
         )
     }
 }
-//

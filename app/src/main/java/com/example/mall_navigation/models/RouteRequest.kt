@@ -7,5 +7,6 @@ data class RouteRequest(
     @SerializedName("startY") val startY: Double,
     @SerializedName("endX") val endX: Double,
     @SerializedName("endY") val endY: Double,
-    @SerializedName("floor") val floor: Int
+    @SerializedName("startFloor") val startFloor: Int,
+    @SerializedName("endFloor") val endFloor: Int
 )

@@ -8,5 +8,6 @@ data class RouteRequest(
     val startY: Double,
     val endX: Double,
     val endY: Double,
-    val floor: Int
+    val startFloor: Int,
+    val endFloor: Int
 )

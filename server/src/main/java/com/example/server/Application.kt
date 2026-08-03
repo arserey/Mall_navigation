@@ -26,6 +26,7 @@ fun main() {
             json(Json {
                 isLenient = true
                 ignoreUnknownKeys = true
+//                allowSpecialFloatingPointValues = true
             })
         }
         install(CORS) {
@@ -108,6 +109,12 @@ fun main() {
                     val request = call.receive<RouteRequest>()
                     println("Received: $request")
                     val response = navigationService.findPath(request)
+
+                    // Проверяем, найден ли путь
+                    if (response.points.size < 2) {
+                        call.respond(HttpStatusCode.NotFound, "Маршрут не найден")
+                        return@post
+                    }
                     call.respond(response)
                 } catch (e: Exception) {
                     println("Error: ${e.message}")

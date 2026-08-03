@@ -55,7 +55,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         initViews()
-        setupHistoryRecyclerView() // если добавил
+        setupHistoryRecyclerView()
         setupRecyclerView()
         setupSpinner()
         setupObservers()
@@ -86,12 +86,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupRecyclerView() {
         shopAdapter = ShopAdapter { shop ->
+            println("🛍️ Выбран магазин: ${shop.name}, этаж: ${shop.floor}, координаты: (${shop.x}, ${shop.y})")
             selectedShop = shop
             AlertDialog.Builder(this)
                 .setTitle("Маршрут")
                 .setMessage("Построить маршрут до ${shop.name}?")
                 .setPositiveButton("Да") { _, _ ->
                     val end = Point(shop.x, shop.y, shop.floor)
+                    println("📍 Конечная точка: $end")  // ← добавить
                     viewModel.getRoute(currentPosition, end)
                 }
                 .setNegativeButton("Нет", null)
@@ -133,6 +135,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupObservers() {
+        viewModel.searchHistory.observe(this) { history ->
+            historyAdapter.submitList(history)
+        }
         viewModel.shops.observe(this) { shops ->
             shopAdapter.submitList(shops)
         }
