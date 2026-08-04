@@ -23,28 +23,13 @@ object RouteRequests : Table() {
     override val primaryKey = PrimaryKey(id)
 }
 
-object Shops : Table() {
-    val id = text("id")
-    val name = text("name")
-    val floor = integer("floor")
-    val x = double("x")
-    val y = double("y")
-    val category = text("category")
-    override val primaryKey = PrimaryKey(id)
-}
-
 fun initDatabase() {
     val dbFile = File("mall.db")
     Database.connect("jdbc:sqlite:${dbFile.absolutePath}", driver = "org.sqlite.JDBC")
     transaction {
         SchemaUtils.create(Users, RouteRequests)
-        // при желании можно добавить начальные данные
     }
 }
-
-
-
-// пошёл мыца
 
 
 
